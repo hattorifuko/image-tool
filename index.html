@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>純白インク化・透過PNG作成ツール</title>
+  <title>X用 透過トリック画像変換ツール</title>
   <style>
     body {
       font-family: -apple-system, BlinkMacSystemFont, sans-serif;
@@ -11,143 +11,115 @@
       margin: 20px auto;
       padding: 0 16px;
       text-align: center;
-      background: #f5f5f7;
-      color: #333;
+      background-color: #f5f5f7;
+      color: #1d1d1f;
     }
-    .controls {
-      margin: 16px 0;
+    .card {
+      background: #fff;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    }
+    .preview-controls {
+      margin: 15px 0 10px;
       display: flex;
-      flex-direction: column;
-      gap: 12px;
-      align-items: center;
-    }
-    button, .file-label {
-      background: #007aff;
-      color: white;
-      border: none;
-      padding: 12px 24px;
-      border-radius: 8px;
-      font-size: 16px;
-      font-weight: bold;
-      cursor: pointer;
-    }
-    button:disabled {
-      background: #ccc;
-      cursor: not-allowed;
-    }
-    input[type="file"] {
-      display: none;
-    }
-    .bg-switcher {
-      display: flex;
-      gap: 8px;
       justify-content: center;
-      margin-bottom: 12px;
+      gap: 8px;
     }
     .bg-btn {
       padding: 6px 12px;
       font-size: 13px;
-      background: #e5e5ea;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      background: #fff;
       color: #333;
+      cursor: pointer;
     }
     .bg-btn.active {
-      background: #333;
+      background: #1d1d1f;
       color: #fff;
+      border-color: #1d1d1f;
     }
-    .canvas-wrapper {
-      border: 1px solid #ddd;
+    .canvas-container {
       display: inline-block;
+      border: 1px solid #ddd;
       max-width: 100%;
-      min-height: 100px;
-      min-width: 200px;
+      /* 初期状態はXのタップ時（黒背景）で絵が見えるようにする */
+      background-color: #000000;
+      transition: background-color 0.2s;
     }
-    .bg-checker {
-      background-image: 
-        linear-gradient(45deg, #ccc 25%, transparent 25%), 
-        linear-gradient(-45deg, #ccc 25%, transparent 25%), 
-        linear-gradient(45deg, transparent 75%, #ccc 75%), 
-        linear-gradient(-45deg, transparent 75%, #ccc 75%);
+    .canvas-container.bg-white {
+      background-color: #ffffff;
+    }
+    .canvas-container.bg-checker {
+      background-image: linear-gradient(45deg, #ccc 25%, transparent 25%),
+                        linear-gradient(-45deg, #ccc 25%, transparent 25%),
+                        linear-gradient(45deg, transparent 75%, #ccc 75%),
+                        linear-gradient(-45deg, transparent 75%, #ccc 75%);
       background-size: 20px 20px;
-      background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
       background-color: #fff;
     }
-    .bg-dark {
-      background-color: #222;
-    }
-    .bg-light {
-      background-color: #fff;
-    }
-    /* 長押し保存できるようにimgタグで表示する */
-    #result-img {
+    canvas {
       max-width: 100%;
       height: auto;
       display: block;
     }
-    .hint {
-      font-size: 12px;
-      color: #666;
-      margin-top: 8px;
+    .save-btn {
+      background-color: #0071e3;
+      color: white;
+      border: none;
+      padding: 12px 24px;
+      font-size: 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      margin-top: 15px;
+      font-weight: bold;
+      width: 100%;
+      max-width: 300px;
     }
-    footer {
-      margin-top: 32px;
-      padding-top: 16px;
-      border-top: 1px solid #e0e0e0;
-      font-size: 11px;
-      color: #777;
-      line-height: 1.6;
-      text-align: left;
+    .save-btn:disabled {
+      background-color: #ccc;
+      cursor: not-allowed;
     }
   </style>
 </head>
 <body>
 
-  <h2>純白インク化＆透過PNG保存</h2>
+  <div class="card">
+    <h2>透過トリック画像変換ツール</h2>
+    <p style="font-size: 14px; color: #666;">白背景に黒・グレーで描いた画像を選択してください</p>
+    <input type="file" id="imageInput" accept="image/*">
 
-  <div class="controls">
-    <label class="file-label">
-      画像を選択する
-      <input type="file" id="upload" accept="image/*">
-    </label>
-    <button id="download" disabled>透過PNGを保存（ダウンロード）</button>
+    <div class="preview-controls">
+      <button class="bg-btn active" onclick="setBg('black', this)">黒背景（タップ時）</button>
+      <button class="bg-btn" onclick="setBg('white', this)">白背景（TL表示）</button>
+      <button class="bg-btn" onclick="setBg('checker', this)">透過確認</button>
+    </div>
+
+    <div class="canvas-container" id="canvasContainer">
+      <canvas id="canvas"></canvas>
+    </div>
+    <br>
+    <button id="downloadBtn" class="save-btn" disabled>透過PNGとして保存</button>
   </div>
-
-  <div class="bg-switcher">
-    <button class="bg-btn" onclick="setBg('bg-checker', this)">プレビュー: 透過</button>
-    <button class="bg-btn active" onclick="setBg('bg-dark', this)">プレビュー: 黒背景</button>
-    <button class="bg-btn" onclick="setBg('bg-light', this)">プレビュー: 白背景</button>
-  </div>
-
-  <div id="wrapper" class="canvas-wrapper bg-dark">
-    <img id="result-img" alt="">
-  </div>
-  <p class="hint" id="save-hint" style="display:none;">※ボタンで保存できない場合は、上の画像を長押しして「写真に保存」を選んでください。</p>
-
-  <!-- 処理用の非表示Canvas -->
-  <canvas id="canvas" style="display:none;"></canvas>
-
-  <footer>
-    <strong>【プライバシーと安全性について】</strong><br>
-    本ツールはすべてお使いの端末（ブラウザ）内のみで画像処理を行っています。選択された画像データが外部のサーバーへ送信・保存されることは一切なく、AIの学習等に利用されることもありませんので安心してご利用ください。
-  </footer>
 
   <script>
-    const upload = document.getElementById('upload');
+    const imageInput = document.getElementById('imageInput');
     const canvas = document.getElementById('canvas');
     const ctx = canvas.getContext('2d');
-    const resultImg = document.getElementById('result-img');
-    const downloadBtn = document.getElementById('download');
-    const wrapper = document.getElementById('wrapper');
-    const saveHint = document.getElementById('save-hint');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const canvasContainer = document.getElementById('canvasContainer');
 
-    let currentBlobUrl = null;
-
-    function setBg(className, btn) {
-      wrapper.className = 'canvas-wrapper ' + className;
+    function setBg(type, btn) {
       document.querySelectorAll('.bg-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
+      canvasContainer.className = 'canvas-container';
+      if (type === 'white') canvasContainer.classList.add('bg-white');
+      if (type === 'checker') canvasContainer.classList.add('bg-checker');
     }
 
-    upload.addEventListener('change', (e) => {
+    imageInput.addEventListener('change', (e) => {
       const file = e.target.files[0];
       if (!file) return;
 
@@ -167,30 +139,27 @@
             const g = data[i + 1];
             const b = data[i + 2];
 
-            // グレースケール変換
-            let gray = 0.299 * r + 0.587 * g + 0.114 * b;
-            // 不透明度計算
-            let alpha = 255 - gray;
+            // 1. グレースケール化（元の明るさ：白=255, 黒=0）
+            const gray = 0.299 * r + 0.587 * g + 0.114 * b;
 
-            // 100%純白に固定
-            data[i]     = 255;
-            data[i + 1] = 255;
-            data[i + 2] = 255;
+            // 2. 白黒反転（元の白=0, 元の黒=255）
+            const inverted = 255 - gray;
+
+            // 3. アイビスの「透過(グレー)」：反転後の明るさに応じて透明にする
+            // invertedが255（元の黒）→ alphaは0（完全透明）
+            // invertedが0（元の白）→ alphaは255（完全不透明）
+            const alpha = 255 - inverted;
+
+            // 4. もう一度白黒反転：不透明部分の色をすべて「純白(255)」にする
+            // （元のピクセルは純白で統一され、透明度の差だけで絵を表現する）
+            data[i] = 255;     // R
+            data[i + 1] = 255; // G
+            data[i + 2] = 255; // B
             data[i + 3] = alpha;
           }
 
           ctx.putImageData(imageData, 0, 0);
-
-          // 軽量なBlob形式でPNGを生成
-          canvas.toBlob((blob) => {
-            if (currentBlobUrl) {
-              URL.revokeObjectURL(currentBlobUrl);
-            }
-            currentBlobUrl = URL.createObjectURL(blob);
-            resultImg.src = currentBlobUrl;
-            downloadBtn.disabled = false;
-            saveHint.style.display = 'block';
-          }, 'image/png');
+          downloadBtn.disabled = false;
         };
         img.src = event.target.result;
       };
@@ -198,14 +167,12 @@
     });
 
     downloadBtn.addEventListener('click', () => {
-      if (!currentBlobUrl) return;
       const link = document.createElement('a');
-      link.download = 'pure-white.png';
-      link.href = currentBlobUrl;
-      document.body.appendChild(link);
+      link.download = 'trick_image.png';
+      link.href = canvas.toDataURL('image/png');
       link.click();
-      document.body.removeChild(link);
     });
   </script>
+
 </body>
 </html>
