@@ -6,7 +6,7 @@
   <title>X用 透過トリック画像変換ツール</title>
   <style>
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", sans-serif;
       max-width: 600px;
       margin: 20px auto;
       padding: 0 16px;
@@ -17,7 +17,7 @@
     }
     .card {
       background: #fff;
-      padding: 22px 20px;
+      padding: 24px 20px;
       border-radius: 14px;
       box-shadow: 0 2px 12px rgba(0,0,0,0.06);
     }
@@ -26,41 +26,31 @@
       margin-bottom: 8px;
       font-size: 20px;
     }
-    .lead-text {
+    .subtitle {
       font-size: 13px;
-      color: #555;
-      margin-bottom: 14px;
+      color: #666;
+      margin-top: 0;
+      margin-bottom: 16px;
     }
-    /* 操作前の小さな補足リスト */
-    .spec-notes {
-      background-color: #f9f9fb;
-      border-radius: 8px;
-      padding: 10px 14px;
-      margin: 12px auto 16px;
-      text-align: left;
+    .safety-badge {
+      display: inline-block;
+      background-color: #eef7ee;
+      color: #1e6b1e;
       font-size: 12px;
-      color: #555;
-      max-width: 440px;
-    }
-    .spec-notes ul {
-      margin: 0;
-      padding-left: 18px;
-    }
-    .spec-notes li {
-      margin-bottom: 3px;
-    }
-    .spec-notes li:last-child {
-      margin-bottom: 0;
+      font-weight: bold;
+      padding: 6px 12px;
+      border-radius: 20px;
+      margin-bottom: 18px;
     }
     .preview-controls {
-      margin: 15px 0 10px;
+      margin: 18px 0 12px;
       display: flex;
       justify-content: center;
       gap: 8px;
     }
     .bg-btn {
       padding: 8px 12px;
-      font-size: 12px;
+      font-size: 13px;
       border: 1px solid #ccc;
       border-radius: 6px;
       background: #fff;
@@ -109,7 +99,7 @@
       color: white;
       border: none;
       padding: 12px 24px;
-      font-size: 15px;
+      font-size: 16px;
       border-radius: 8px;
       cursor: pointer;
       margin-top: 8px;
@@ -121,22 +111,35 @@
       background-color: #ccc;
       cursor: not-allowed;
     }
-    /* 下部の安心情報・クレジット */
-    .footer-info {
-      margin-top: 20px;
-      padding: 0 8px;
+    .notice-box {
+      margin-top: 24px;
+      padding: 14px 16px;
+      background-color: #f9f9fb;
+      border: 1px solid #e5e5ea;
+      border-radius: 10px;
       text-align: left;
-      font-size: 11.5px;
-      color: #6e6e73;
+      font-size: 12px;
+      color: #555;
     }
-    .footer-info p {
-      margin: 6px 0;
+    .notice-box h3 {
+      margin: 0 0 8px 0;
+      font-size: 13px;
+      color: #333;
     }
-    .credit {
-      text-align: center;
-      margin-top: 14px;
+    .notice-box ul {
+      margin: 0;
+      padding-left: 18px;
+    }
+    .notice-box li {
+      margin-bottom: 5px;
+    }
+    .notice-box li:last-child {
+      margin-bottom: 0;
+    }
+    .footer-credit {
+      margin-top: 16px;
       font-size: 11px;
-      color: #86868b;
+      color: #888;
     }
   </style>
 </head>
@@ -144,16 +147,12 @@
 
   <div class="card">
     <h2>透過トリック画像変換ツール</h2>
-    <p class="lead-text">白背景に黒・グレーで描いた画像を選択すると、背景色によって見え方が変わる透過PNGに変換します。</p>
-    
-    <input type="file" id="imageInput" accept="image/*">
+    <p class="subtitle">白背景に黒・グレーで描いた画像を、X（旧Twitter）の背景色で変化する透過PNGに変換します</p>
 
-    <div class="spec-notes">
-      <ul>
-        <li>カラー画像を選択した場合は、自動的にグレースケール（白黒）化されます。</li>
-        <li>X（旧Twitter）投稿時に透過が維持されるよう、大きい画像（長辺2048px超）は自動でリサイズされます。</li>
-      </ul>
-    </div>
+    <div class="safety-badge">🔒 画像は端末内のみで処理され、外部サーバーには一切送信・保存されません</div>
+    <br>
+
+    <input type="file" id="imageInput" accept="image/*">
 
     <div class="preview-controls">
       <button class="bg-btn active" onclick="setBg('black', this)">黒背景（タップ時）</button>
@@ -170,15 +169,20 @@
     </p>
 
     <button id="downloadBtn" class="save-btn" disabled>ファイルとしてダウンロード</button>
-  </div>
 
-  <!-- 外部利用者向けの案内・クレジット -->
-  <div class="footer-info">
-    <p><strong>【プライバシーと安全性について】</strong><br>
-    選択された画像や変換後のデータが外部のサーバーに送信・保存されることは一切ありません。すべての処理はお使いの端末のブラウザ内のみで完結するため、安心してお使いいただけます。</p>
-    <p><strong>【動作環境について】</strong><br>
-    本ツールはiPad（Safari）でのみ動作確認を行っています。その他の端末・ブラウザでも動作する仕組みですが、環境によっては保存方法などが異なる場合があります。</p>
-    <p class="credit">Code generated with Google Gemini</p>
+    <div class="notice-box">
+      <h3>ご利用にあたっての仕様・ご注意</h3>
+      <ul>
+        <li><strong>カラー画像の自動変換：</strong>カラー画像を選択した場合、自動でグレースケール化（白黒の濃淡）してから透過処理を行います。</li>
+        <li><strong>画像サイズの自動リサイズ：</strong>X投稿時に透過が消える（JPEG化される）のを防ぐため、長辺が2048pxを超える大きい画像は自動で縮小リサイズされます。</li>
+        <li><strong>プライバシーと安全性：</strong>すべての画像処理はお使いのブラウザ内で行われます。画像データが外部サーバーにアップロード・保存されることはありません。</li>
+        <li><strong>動作確認環境：</strong>本ツールはiPadでのみ動作確認を行っています。その他の端末・ブラウザでは正常に動作しない場合があります。</li>
+      </ul>
+    </div>
+
+    <div class="footer-credit">
+      Code generated with Google Gemini
+    </div>
   </div>
 
   <!-- 処理用の非表示Canvas -->
