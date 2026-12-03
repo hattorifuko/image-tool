@@ -27,7 +27,7 @@
       gap: 8px;
     }
     .bg-btn {
-      padding: 6px 12px;
+      padding: 8px 12px;
       font-size: 13px;
       border: 1px solid #ccc;
       border-radius: 6px;
@@ -40,18 +40,19 @@
       color: #fff;
       border-color: #1d1d1f;
     }
-    .canvas-container {
+    .result-container {
       display: inline-block;
       border: 1px solid #ddd;
       max-width: 100%;
-      /* 初期状態はXのタップ時（黒背景）で絵が見えるようにする */
       background-color: #000000;
       transition: background-color 0.2s;
+      min-height: 100px;
+      min-width: 200px;
     }
-    .canvas-container.bg-white {
+    .result-container.bg-white {
       background-color: #ffffff;
     }
-    .canvas-container.bg-checker {
+    .result-container.bg-checker {
       background-image: linear-gradient(45deg, #ccc 25%, transparent 25%),
                         linear-gradient(-45deg, #ccc 25%, transparent 25%),
                         linear-gradient(45deg, transparent 75%, #ccc 75%),
@@ -60,10 +61,16 @@
       background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
       background-color: #fff;
     }
-    canvas {
+    #resultImg {
       max-width: 100%;
       height: auto;
       display: block;
+    }
+    .hint {
+      font-size: 13px;
+      color: #0071e3;
+      font-weight: bold;
+      margin: 12px 0;
     }
     .save-btn {
       background-color: #0071e3;
@@ -73,7 +80,7 @@
       font-size: 16px;
       border-radius: 8px;
       cursor: pointer;
-      margin-top: 15px;
+      margin-top: 8px;
       font-weight: bold;
       width: 100%;
       max-width: 300px;
@@ -88,7 +95,7 @@
 
   <div class="card">
     <h2>透過トリック画像変換ツール</h2>
-    <p style="font-size: 14px; color: #666;">白背景に黒・グレーで描いた画像を選択してください</p>
+    <p style="font-size: 13px; color: #666;">白背景に黒・グレーで描いた画像を選択してください</p>
     <input type="file" id="imageInput" accept="image/*">
 
     <div class="preview-controls">
@@ -97,26 +104,37 @@
       <button class="bg-btn" onclick="setBg('checker', this)">透過確認</button>
     </div>
 
-    <div class="canvas-container" id="canvasContainer">
-      <canvas id="canvas"></canvas>
+    <div class="result-container" id="resultContainer">
+      <img id="resultImg" alt="">
     </div>
-    <br>
-    <button id="downloadBtn" class="save-btn" disabled>透過PNGとして保存</button>
+
+    <p class="hint" id="hintText" style="display:none;">
+      ↑ iPhone/iPadは画像を長押しして「"写真"に保存」が一番確実です！
+    </p>
+
+    <button id="downloadBtn" class="save-btn" disabled>ファイルとしてダウンロード</button>
   </div>
+
+  <!-- 処理用の非表示Canvas -->
+  <canvas id="canvas" style="display:none;"></canvas>
 
   <script>
     const imageInput = document.getElementById('imageInput');
     const canvas = document.getElementById('canvas');
     const ctx = canvas.getContext('2d');
+    const resultImg = document.getElementById('resultImg');
     const downloadBtn = document.getElementById('downloadBtn');
-    const canvasContainer = document.getElementById('canvasContainer');
+    const resultContainer = document.getElementById('resultContainer');
+    const hintText = document.getElementById('hintText');
+
+    let currentBlobUrl = null;
 
     function setBg(type, btn) {
       document.querySelectorAll('.bg-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
-      canvasContainer.className = 'canvas-container';
-      if (type === 'white') canvasContainer.classList.add('bg-white');
-      if (type === 'checker') canvasContainer.classList.add('bg-checker');
+      resultContainer.className = 'result-container';
+      if (type === 'white') resultContainer.classList.add('bg-white');
+      if (type === 'checker') resultContainer.classList.add('bg-checker');
     }
 
     imageInput.addEventListener('change', (e) => {
@@ -127,11 +145,25 @@
       reader.onload = (event) => {
         const img = new Image();
         img.onload = () => {
-          canvas.width = img.width;
-          canvas.height = img.height;
-          ctx.drawImage(img, 0, 0);
+          // XでPNGが維持されやすいよう、長辺が2048pxを超える場合は自動リサイズ
+          const MAX_SIZE = 2048;
+          let width = img.width;
+          let height = img.height;
+          if (width > MAX_SIZE || height > MAX_SIZE) {
+            if (width > height) {
+              height = Math.round((height * MAX_SIZE) / width);
+              width = MAX_SIZE;
+            } else {
+              width = Math.round((width * MAX_SIZE) / height);
+              height = MAX_SIZE;
+            }
+          }
 
-          const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          canvas.width = width;
+          canvas.height = height;
+          ctx.drawImage(img, 0, 0, width, height);
+
+          const imageData = ctx.getImageData(0, 0, width, height);
           const data = imageData.data;
 
           for (let i = 0; i < data.length; i += 4) {
@@ -139,27 +171,35 @@
             const g = data[i + 1];
             const b = data[i + 2];
 
-            // 1. グレースケール化（元の明るさ：白=255, 黒=0）
+            // グレースケール化 → 反転 → 透過(グレー) → 再反転
             const gray = 0.299 * r + 0.587 * g + 0.114 * b;
-
-            // 2. 白黒反転（元の白=0, 元の黒=255）
             const inverted = 255 - gray;
-
-            // 3. アイビスの「透過(グレー)」：反転後の明るさに応じて透明にする
-            // invertedが255（元の黒）→ alphaは0（完全透明）
-            // invertedが0（元の白）→ alphaは255（完全不透明）
             const alpha = 255 - inverted;
 
-            // 4. もう一度白黒反転：不透明部分の色をすべて「純白(255)」にする
-            // （元のピクセルは純白で統一され、透明度の差だけで絵を表現する）
             data[i] = 255;     // R
             data[i + 1] = 255; // G
             data[i + 2] = 255; // B
             data[i + 3] = alpha;
           }
 
+          // 【X対策】左上の端1ピクセルだけごくわずかに半透明(254)にする
+          // 画像全体が完全不透明(255)だとXでJPEG変換されるのを防ぐため
+          if (data.length >= 4 && data[3] === 255) {
+            data[3] = 254;
+          }
+
           ctx.putImageData(imageData, 0, 0);
-          downloadBtn.disabled = false;
+
+          // 軽量なBlob形式で出力（iPhone/iPadでのメモリ落ち防止）
+          canvas.toBlob((blob) => {
+            if (currentBlobUrl) {
+              URL.revokeObjectURL(currentBlobUrl);
+            }
+            currentBlobUrl = URL.createObjectURL(blob);
+            resultImg.src = currentBlobUrl;
+            downloadBtn.disabled = false;
+            hintText.style.display = 'block';
+          }, 'image/png');
         };
         img.src = event.target.result;
       };
@@ -167,10 +207,13 @@
     });
 
     downloadBtn.addEventListener('click', () => {
+      if (!currentBlobUrl) return;
       const link = document.createElement('a');
       link.download = 'trick_image.png';
-      link.href = canvas.toDataURL('image/png');
+      link.href = currentBlobUrl;
+      document.body.appendChild(link);
       link.click();
+      document.body.removeChild(link);
     });
   </script>
 
