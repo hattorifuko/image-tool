@@ -12,6 +12,7 @@
       padding: 0 16px;
       text-align: center;
       background: #f5f5f7;
+      color: #333;
     }
     .controls {
       margin: 16px 0;
@@ -32,6 +33,7 @@
     }
     button:disabled {
       background: #ccc;
+      cursor: not-allowed;
     }
     input[type="file"] {
       display: none;
@@ -56,6 +58,8 @@
       border: 1px solid #ddd;
       display: inline-block;
       max-width: 100%;
+      min-height: 100px;
+      min-width: 200px;
     }
     .bg-checker {
       background-image: 
@@ -73,10 +77,25 @@
     .bg-light {
       background-color: #fff;
     }
-    canvas {
+    /* 長押し保存できるようにimgタグで表示する */
+    #result-img {
       max-width: 100%;
       height: auto;
       display: block;
+    }
+    .hint {
+      font-size: 12px;
+      color: #666;
+      margin-top: 8px;
+    }
+    footer {
+      margin-top: 32px;
+      padding-top: 16px;
+      border-top: 1px solid #e0e0e0;
+      font-size: 11px;
+      color: #777;
+      line-height: 1.6;
+      text-align: left;
     }
   </style>
 </head>
@@ -89,7 +108,7 @@
       画像を選択する
       <input type="file" id="upload" accept="image/*">
     </label>
-    <button id="download" disabled>透過PNGとして保存</button>
+    <button id="download" disabled>透過PNGを保存（ダウンロード）</button>
   </div>
 
   <div class="bg-switcher">
@@ -99,15 +118,28 @@
   </div>
 
   <div id="wrapper" class="canvas-wrapper bg-dark">
-    <canvas id="canvas"></canvas>
+    <img id="result-img" alt="">
   </div>
+  <p class="hint" id="save-hint" style="display:none;">※ボタンで保存できない場合は、上の画像を長押しして「写真に保存」を選んでください。</p>
+
+  <!-- 処理用の非表示Canvas -->
+  <canvas id="canvas" style="display:none;"></canvas>
+
+  <footer>
+    <strong>【プライバシーと安全性について】</strong><br>
+    本ツールはすべてお使いの端末（ブラウザ）内のみで画像処理を行っています。選択された画像データが外部のサーバーへ送信・保存されることは一切なく、AIの学習等に利用されることもありませんので安心してご利用ください。
+  </footer>
 
   <script>
     const upload = document.getElementById('upload');
     const canvas = document.getElementById('canvas');
     const ctx = canvas.getContext('2d');
+    const resultImg = document.getElementById('result-img');
     const downloadBtn = document.getElementById('download');
     const wrapper = document.getElementById('wrapper');
+    const saveHint = document.getElementById('save-hint');
+
+    let currentBlobUrl = null;
 
     function setBg(className, btn) {
       wrapper.className = 'canvas-wrapper ' + className;
@@ -135,22 +167,30 @@
             const g = data[i + 1];
             const b = data[i + 2];
 
-            // ① グレースケール変換（元の明るさ）
+            // グレースケール変換
             let gray = 0.299 * r + 0.587 * g + 0.114 * b;
-
-            // ② 元の黒さ（不透明度）を計算
-            // 元の黒(0) → 不透明度255 / 元の50%灰(128) → 不透明度127 / 元の白(255) → 不透明度0
+            // 不透明度計算
             let alpha = 255 - gray;
 
-            // ③ ピクセルの色自体はすべて「100%真っ白」に固定
-            data[i]     = 255;   // R (白)
-            data[i + 1] = 255;   // G (白)
-            data[i + 2] = 255;   // B (白)
-            data[i + 3] = alpha; // A (元の濃さに応じた不透明度)
+            // 100%純白に固定
+            data[i]     = 255;
+            data[i + 1] = 255;
+            data[i + 2] = 255;
+            data[i + 3] = alpha;
           }
 
           ctx.putImageData(imageData, 0, 0);
-          downloadBtn.disabled = false;
+
+          // 軽量なBlob形式でPNGを生成
+          canvas.toBlob((blob) => {
+            if (currentBlobUrl) {
+              URL.revokeObjectURL(currentBlobUrl);
+            }
+            currentBlobUrl = URL.createObjectURL(blob);
+            resultImg.src = currentBlobUrl;
+            downloadBtn.disabled = false;
+            saveHint.style.display = 'block';
+          }, 'image/png');
         };
         img.src = event.target.result;
       };
@@ -158,10 +198,13 @@
     });
 
     downloadBtn.addEventListener('click', () => {
+      if (!currentBlobUrl) return;
       const link = document.createElement('a');
       link.download = 'pure-white.png';
-      link.href = canvas.toDataURL('image/png');
+      link.href = currentBlobUrl;
+      document.body.appendChild(link);
       link.click();
+      document.body.removeChild(link);
     });
   </script>
 </body>
