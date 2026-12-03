@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>白インク化・透過PNG作成ツール</title>
+  <title>純白インク化・透過PNG作成ツール</title>
   <style>
     body {
       font-family: -apple-system, BlinkMacSystemFont, sans-serif;
@@ -52,7 +52,6 @@
       background: #333;
       color: #fff;
     }
-    /* 背景パターン */
     .canvas-wrapper {
       border: 1px solid #ddd;
       display: inline-block;
@@ -83,7 +82,7 @@
 </head>
 <body>
 
-  <h2>白インク化＆透過PNG保存</h2>
+  <h2>純白インク化＆透過PNG保存</h2>
 
   <div class="controls">
     <label class="file-label">
@@ -94,12 +93,12 @@
   </div>
 
   <div class="bg-switcher">
-    <button class="bg-btn active" onclick="setBg('bg-checker', this)">プレビュー: 透過</button>
-    <button class="bg-btn" onclick="setBg('bg-dark', this)">プレビュー: 黒背景</button>
+    <button class="bg-btn" onclick="setBg('bg-checker', this)">プレビュー: 透過</button>
+    <button class="bg-btn active" onclick="setBg('bg-dark', this)">プレビュー: 黒背景</button>
     <button class="bg-btn" onclick="setBg('bg-light', this)">プレビュー: 白背景</button>
   </div>
 
-  <div id="wrapper" class="canvas-wrapper bg-checker">
+  <div id="wrapper" class="canvas-wrapper bg-dark">
     <canvas id="canvas"></canvas>
   </div>
 
@@ -136,23 +135,18 @@
             const g = data[i + 1];
             const b = data[i + 2];
 
-            // ① グレースケール変換
+            // ① グレースケール変換（元の明るさ）
             let gray = 0.299 * r + 0.587 * g + 0.114 * b;
 
-            // ② 1回目の白黒反転（元の黒が255、元の白が0になる）
-            let inv = 255 - gray;
+            // ② 元の黒さ（不透明度）を計算
+            // 元の黒(0) → 不透明度255 / 元の50%灰(128) → 不透明度127 / 元の白(255) → 不透明度0
+            let alpha = 255 - gray;
 
-            // ③ 透過（元の白＝0が透明になり、元の黒＝255が不透明に残る）
-            let alpha = inv;
-
-            // ④ さらに白黒反転（残った不透明部分を「白」にする）
-            // ※元の黒(gray=0)だった場所が、白い不透明(255)になる
-            let finalWhite = inv;
-
-            data[i]     = finalWhite; // R
-            data[i + 1] = finalWhite; // G
-            data[i + 2] = finalWhite; // B
-            data[i + 3] = alpha;      // A（不透明度）
+            // ③ ピクセルの色自体はすべて「100%真っ白」に固定
+            data[i]     = 255;   // R (白)
+            data[i + 1] = 255;   // G (白)
+            data[i + 2] = 255;   // B (白)
+            data[i + 3] = alpha; // A (元の濃さに応じた不透明度)
           }
 
           ctx.putImageData(imageData, 0, 0);
@@ -165,7 +159,7 @@
 
     downloadBtn.addEventListener('click', () => {
       const link = document.createElement('a');
-      link.download = 'white-transparent.png';
+      link.download = 'pure-white.png';
       link.href = canvas.toDataURL('image/png');
       link.click();
     });
