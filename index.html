@@ -5,15 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>透過トリック画像変換ツール</title>
 
-  <!-- SNSシェア時のカード表示設定（OGPタグ） -->
-  <meta property="og:title" content="透過トリック画像変換ツール">
-  <meta property="og:description" content="白黒画像を、白を残し黒部分を透明化した透過pngに変換します。Xでブラウザからポストすることで、背景色によって見え方が変わります。">
-  <meta property="og:type" content="website">
-  <!-- ▼▼▼ 以下の2行は、ご自身のGitHub PagesのURLと画像URLに書き換えてください ▼▼▼ -->
-  <meta property="og:url" content="https://github.io">
-  <meta property="og:image" content="https://github.ioogp.png">
-  <!-- ▲▲▲ 書き換えここまで ▲▲▲ -->
-  <meta name="twitter:card" content="summary_large_image">
+<meta property="og:title" content="透過トリック画像変換ツール">
+<meta property="og:description" content="白黒画像を透過PNGに変換します。Xでポストすると背景色で絵が変わります。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://hattorifuko.github.io/image-tool/">
+<meta property="og:image" content="https://github.io">
+<meta name="twitter:card" content="summary_large_image">
 
   <style>
     body {
@@ -182,13 +179,13 @@
   </div>
 
   <!-- 外部利用者向けの案内・クレジット -->
-  <div class="footer-info">
-    <p><strong>【プライバシーと安全性について】</strong><br>
-    選択された画像や変換後のデータが外部のサーバーに送信・保存されることは一切ありません。すべての処理はお使いの端末のブラウザ内のみで完結するため、安心してお使いいただけます。</p>
-    <p><strong>【動作環境について】</strong><br>
-    本ツールはiPad（Safari）でのみ動作確認を行っています。その他の端末・ブラウザでも動作する仕組みですが、環境によっては保存方法などが異なる場合があります。</p>
-    <p class="credit">Code generated with Google Gemini</p>
-  </div>
+<div class="footer-info">
+  <p><strong>【プライバシー・AI学習について】</strong><br>
+  選択された画像や変換データは外部サーバーに送信・保存されず、AIの学習データとして収集・利用されることも一切ありません。すべての処理はお使いの端末のブラウザ内のみで完結します。</p>
+  <p><strong>【動作環境と免責事項】</strong><br>
+  本ツールはiPad（Safari）でのみ動作確認を行っています。また、本ツールの利用やSNS等でのシェアによって生じたいかなるトラブル・不利益についても、製作者は一切の責任を負いかねます。</p>
+  <p class="credit">Program code generated with Google Gemini (Images are processed locally and never used for AI training)</p>
+</div>
 
   <!-- 処理用の非表示Canvas -->
   <canvas id="canvas" style="display:none;"></canvas>
